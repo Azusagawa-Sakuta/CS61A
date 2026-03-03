@@ -13,7 +13,10 @@ def shuffle(s):
     """
     assert len(s) % 2 == 0, 'len(seq) must be even'
     "*** YOUR CODE HERE ***"
-
+    res = []
+    for i in range(len(s) // 2):
+        res.extend([s[i], s[len(s)//2 + i]])
+    return res
 
 def deep_map(f, s):
     """Replace all non-list elements x with f(x) in the nested list s.
@@ -38,7 +41,11 @@ def deep_map(f, s):
     True
     """
     "*** YOUR CODE HERE ***"
-
+    for i in range(len(s)):
+        if type(s[i]) != list:
+            s[i] = f(s[i])
+        else:
+            deep_map(f, s[i])
 
 HW_SOURCE_FILE=__file__
 
@@ -47,11 +54,13 @@ def planet(mass):
     """Construct a planet of some mass."""
     assert mass > 0
     "*** YOUR CODE HERE ***"
+    return ['planet', mass]
 
 def mass(p):
     """Select the mass of a planet."""
     assert is_planet(p), 'must call mass on a planet'
     "*** YOUR CODE HERE ***"
+    return p[1]
 
 def is_planet(p):
     """Whether p is a planet."""
@@ -104,6 +113,14 @@ def balanced(m):
     True
     """
     "*** YOUR CODE HERE ***"
+    l, r = True, True
+    if is_mobile(end(left(m))):
+        l = balanced(end(left(m)))
+    if is_mobile(end(right(m))):
+        r = balanced(end(right(m)))
+    torque_left = length(left(m)) * total_mass(end(left(m)))
+    torque_right = length(right(m)) * total_mass(end(right(m)))
+    return all([l, r, torque_left == torque_right])
 
 
 def berry_finder(t):
@@ -124,6 +141,13 @@ def berry_finder(t):
     True
     """
     "*** YOUR CODE HERE ***"
+    if is_leaf(t):
+        return t[0] == 'berry'
+    if t[0] == 'berry': return True
+    for b in branches(t):
+        if berry_finder(b):
+            return True
+    return False
 
 
 HW_SOURCE_FILE=__file__
@@ -139,7 +163,12 @@ def max_path_sum(t):
     17
     """
     "*** YOUR CODE HERE ***"
-
+    if is_leaf(t):
+        return t[0]
+    sum = []
+    for b in branches(t):
+        sum.append(t[0] + max_path_sum(b))
+    return max(sum)
 
 def mobile(left, right):
     """Construct a mobile from a left arm and a right arm."""

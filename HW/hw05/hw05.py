@@ -10,6 +10,12 @@ def hailstone(n):
     1
     """
     "*** YOUR CODE HERE ***"
+    yield n
+    if n % 2 == 0:
+        yield from hailstone(n // 2)
+    elif n != 1:
+        yield from hailstone(n * 3 + 1)
+    yield from hailstone(1)
 
 
 def merge(a, b):
@@ -18,11 +24,11 @@ def merge(a, b):
     in increasing order, without duplicates.
 
     >>> def sequence(start, step):
-    ...     while True:
-    ...         yield start
-    ...         start += step
-    >>> a = sequence(2, 3) # 2, 5, 8, 11, 14, ...
-    >>> b = sequence(3, 2) # 3, 5, 7, 9, 11, 13, 15, ...
+         while True:
+             yield start
+             start += step
+    >>> a = sequence(2, 3) # 2, 5, 8, 11, 14, 
+    >>> b = sequence(3, 2) # 3, 5, 7, 9, 11, 13, 15, 
     >>> result = merge(a, b) # 2, 3, 5, 7, 8, 9, 11, 13, 14, 15
     >>> [next(result) for _ in range(10)]
     [2, 3, 5, 7, 8, 9, 11, 13, 14, 15]
@@ -31,10 +37,16 @@ def merge(a, b):
     while True:
         if a_val == b_val:
             "*** YOUR CODE HERE ***"
+            yield a_val
+            yield from merge(a, b)
         elif a_val < b_val:
             "*** YOUR CODE HERE ***"
+            yield a_val
+            a_val = next(a)
         else:
             "*** YOUR CODE HERE ***"
+            yield b_val
+            b_val = next(b)
 
 
 def stair_ways(n):
@@ -51,7 +63,33 @@ def stair_ways(n):
     []
     """
     "*** YOUR CODE HERE ***"
-
+    if n == 0:
+        yield []
+    if n >= 1:
+        for ways in stair_ways(n-1):
+            yield [1] + ways
+    if n >= 2:
+        for ways in stair_ways(n-2):
+            yield [2] + ways
+    # def helper(n):
+    #     if n == 1:
+    #         return [[1]]
+    #     elif n == 2:
+    #         return [[1, 1], [2]]
+    #     elif n < 0:
+    #         return []
+    #     res = []
+    #     for w in helper(n - 1):
+    #         if w:
+    #             w.append(1)
+    #             res.append(w)
+    #     for w in helper(n - 2):
+    #         if w:
+    #             w.append(2)
+    #             res.append(w)
+    #     return res
+    # if n == 0: yield []
+    # yield from helper(n)
 
 def yield_paths(t, value):
     """
@@ -89,10 +127,10 @@ def yield_paths(t, value):
     [[0, 2], [0, 2, 1, 2]]
     """
     if label(t) == value:
-        yield ____
+        yield [value]
     for b in branches(t):
-        for ____ in ____:
-            yield ____
+        for path in yield_paths(b, value):
+            yield [label(t)] + path
 
 
 

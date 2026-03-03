@@ -25,7 +25,22 @@ def num_eights(n):
     True
     """
     "*** YOUR CODE HERE ***"
+    def recursive(num, count):
+        """
+        Docstring for recursive
+        
+        :param num: The number to decide how many times 8 occurs.
+        :param count: To record count for wrapper function parameter n.
+        """
+        if num == 0:
+            return count
+        
+        if num % 10 == 8:
+            return recursive(num//10, count+1)
+        return recursive(num//10, count)
 
+    return recursive(n, 0)
+    
 
 def digit_distance(n):
     """Determines the digit distance of n.
@@ -47,6 +62,20 @@ def digit_distance(n):
     True
     """
     "*** YOUR CODE HERE ***"
+    def recursive(num, sum):
+        """
+        Docstring for recursive
+        
+        :param num: The number to decide digit distance for
+        :param sum: The sum of distance of last two digits
+        """
+        if num < 10:
+            return sum
+        
+        last_one, last_two = num % 10, num // 10 % 10
+        new_dis = abs(last_one - last_two)
+        return recursive(num//10, sum+new_dis)
+    return recursive(n, 0)
 
 
 def interleaved_sum(n, odd_func, even_func):
@@ -71,6 +100,14 @@ def interleaved_sum(n, odd_func, even_func):
     True
     """
     "*** YOUR CODE HERE ***"
+    def start_from_odd(k, odd_func, even_func, sum):
+        if k == n:
+            return odd_func(k) + sum
+        if k > n:
+            return sum
+        sum += odd_func(k) + even_func(k+1)
+        return start_from_odd(k+2, odd_func, even_func, sum)
+    return start_from_odd(1, odd_func, even_func, 0)
 
 
 def next_smaller_dollar(bill):
@@ -107,6 +144,37 @@ def count_dollars(total):
     True
     """
     "*** YOUR CODE HERE ***"
+    def recursive(n, bill):
+        """
+        Docstring for recursive
+        
+        :param n: The number to split into smaller bills
+        :param bill: The largest bill to split
+        """
+        if n == 0:
+            return 1
+        if n < 0:
+            return 0
+        if bill == None:
+            return 0
+        return recursive(n - bill, bill) + recursive(n, next_smaller_dollar(bill))
+    return recursive(total, 100)
+    # bills = [0, 1, 5, 10, 20, 50, 100]
+    # def recursive(n, bill_index):
+    #     """
+    #     Docstring for recursive
+        
+    #     :param n: The number to split into smaller bills
+    #     :param bill_index: The index of bill in `bills`(List)
+    #     """
+    #     if n == 0:
+    #         return 1
+    #     if n < 0:
+    #         return 0
+    #     if bills[bill_index] == 0:
+    #         return 0
+    #     return recursive(n - bills[bill_index], bill_index) + recursive(n, bill_index - 1)
+    # return recursive(total, len(bills) - 1)
 
 
 def next_larger_dollar(bill):
@@ -143,6 +211,19 @@ def count_dollars_upward(total):
     True
     """
     "*** YOUR CODE HERE ***"
+    def recursive(n, bill):
+        """
+        Docstring for recursive
+        
+        :param n: The number to split into smaller bills
+        :param bill: The largest bill to split
+        """
+        if n > 0 and bill != None:
+            return recursive(n - bill, bill) + recursive(n, next_larger_dollar(bill))
+        if n == 0:
+            return 1
+        return 0
+    return recursive(total, 1)
 
 
 def print_move(origin, destination):
@@ -178,6 +259,13 @@ def move_stack(n, start, end):
     """
     assert 1 <= start <= 3 and 1 <= end <= 3 and start != end, "Bad start/end"
     "*** YOUR CODE HERE ***"
+    if n == 1:
+        print_move(start, end)
+        return
+    passby = start ^ end # 01 ^ 10 => 11, 01 ^ 11 => 10, 10 ^ 11 => 01
+    move_stack(n-1, start, passby)
+    move_stack(1, start, end)
+    move_stack(n-1, passby, end)
 
 
 from operator import sub, mul
@@ -193,5 +281,15 @@ def make_anonymous_factorial():
     ...     ['Assign', 'AnnAssign', 'AugAssign', 'NamedExpr', 'FunctionDef', 'Recursion'])
     True
     """
-    return 'YOUR_EXPRESSION_HERE'
-
+    return (lambda f: (lambda x: x(x))(lambda x: f(lambda *args: x(x)(*args))))(
+            lambda f: lambda n: 1 if n == 1 else mul(n, f(sub(n, 1))))
+    """
+    Explanation:
+        Supposing `f` is an arbitrary function,
+        what `lambda f: (lambda x: x(x))(lambda x: f(lambda *args: x(x)(*args)))` does here is make recursive func.
+            lambda f: (lambda x: x(x))(lambda x: f(lambda *args: x(x)(*args)))(g)
+         => (lambda x: x(x))(lambda x: g(lambda *args: x(x)(*args))) 
+         => (lambda x: g(lambda *args: x(x)(*args)))(lambda x: g(lambda *args: x(x)(*args)))
+        which is the same as recursion.
+        When `g`(here is the func of factorial) is involved, it 
+    """

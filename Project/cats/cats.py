@@ -38,6 +38,10 @@ def pick(paragraphs, select, k):
     """
     # BEGIN PROBLEM 1
     "*** YOUR CODE HERE ***"
+    qualified = [para for para in paragraphs if select(para)]
+    if k >= len(qualified):
+        return ''
+    return qualified[k]
     # END PROBLEM 1
 
 
@@ -58,6 +62,14 @@ def about(subject):
 
     # BEGIN PROBLEM 2
     "*** YOUR CODE HERE ***"
+    def related_para(paragraph):
+        para_w_o_punc = lower(remove_punctuation(paragraph))
+        words = split(para_w_o_punc)
+        for sub in subject:
+            if sub in words:
+                return True
+        return False
+    return related_para
     # END PROBLEM 2
 
 
@@ -88,6 +100,15 @@ def accuracy(typed, source):
     source_words = split(source)
     # BEGIN PROBLEM 3
     "*** YOUR CODE HERE ***"
+    if len(typed_words) == 0:
+        if len(source_words) == 0:
+            return 100.0
+        return 0.0
+    correct_word = 0
+    for i in range(len(typed_words)):
+        if i < len(source_words) and typed_words[i] == source_words[i]:
+            correct_word += 1
+    return correct_word / len(typed_words) * 100
     # END PROBLEM 3
 
 
@@ -106,6 +127,7 @@ def wpm(typed, elapsed):
     assert elapsed > 0, "Elapsed time must be positive"
     # BEGIN PROBLEM 4
     "*** YOUR CODE HERE ***"
+    return (len(typed) / 5) / (elapsed / 60)
     # END PROBLEM 4
 
 
@@ -128,16 +150,23 @@ def memo(f):
 
     return memoized
 
-
+x = 0
 def memo_diff(diff_function):
     """A memoization function."""
     cache = {}
-
     def memoized(typed, source, limit):
         # BEGIN PROBLEM EC
         "*** YOUR CODE HERE ***"
+        global x
+        x += 1
+        print("DEBUG:", x)
+        tag = (typed, source)
+        if (tag not in cache) or (tag in cache and cache[tag][1] < limit):
+            result = diff_function(typed, source, limit)
+            cache[tag] = [result, limit]
+            return result
+        return cache[tag][0]
         # END PROBLEM EC
-
     return memoized
 
 
@@ -145,7 +174,7 @@ def memo_diff(diff_function):
 # Phase 2 #
 ###########
 
-
+@memo
 def autocorrect(typed_word, word_list, diff_function, limit):
     """Returns the element of WORD_LIST that has the smallest difference
     from TYPED_WORD based on DIFF_FUNCTION. If multiple words are tied for the smallest difference,
@@ -167,6 +196,12 @@ def autocorrect(typed_word, word_list, diff_function, limit):
     """
     # BEGIN PROBLEM 5
     "*** YOUR CODE HERE ***"
+    if typed_word in word_list:
+        return typed_word
+    diff = {diff_function(typed_word, word_list[i], limit): i for i in range(len(word_list))[::-1]}
+    if min(diff, key=abs) > limit:
+        return typed_word
+    return word_list[diff[min(diff, key=abs)]]
     # END PROBLEM 5
 
 
@@ -193,10 +228,18 @@ def furry_fixes(typed, source, limit):
     5
     """
     # BEGIN PROBLEM 6
-    assert False, 'Remove this line'
+    if limit < 0:
+        return 2147483648 + abs(limit)
+    if not len(typed):
+        return len(source)
+    if not len(source):
+        return len(typed)
+    if typed[0] == source[0]:
+        return furry_fixes(typed[1::], source[1::], limit)
+    return 1 + furry_fixes(typed[1::], source[1::], limit-1)
     # END PROBLEM 6
 
-
+@memo_diff
 def minimum_mewtations(typed, source, limit):
     """A diff function for autocorrect that computes the edit distance from TYPED to SOURCE.
     This function takes in a string TYPED, a string SOURCE, and a number LIMIT.
@@ -214,22 +257,29 @@ def minimum_mewtations(typed, source, limit):
     >>> minimum_mewtations("ckiteus", "kittens", big_limit) # ckiteus -> kiteus -> kitteus -> kittens
     3
     """
-    assert False, 'Remove this line'
-    if ___________: # Base cases should go here, you may add more base cases as needed.
+    if limit <= 0: # Base cases should go here, you may add more base cases as needed.
+        if limit == 0 and typed == source: return 0
         # BEGIN
         "*** YOUR CODE HERE ***"
+        return 2147483647 + abs(limit)
         # END
+    if not len(typed):
+        return len(source)
+    if not len(source):
+        return len(typed)
     # Recursive cases should go below here
-    if ___________: # Feel free to remove or add additional cases
-        # BEGIN
-        "*** YOUR CODE HERE ***"
-        # END
+    i = 0
+    while i < min(len(typed), len(source)) and typed[i] == source[i]:
+        i += 1
+    if i > 0:
+        return minimum_mewtations(typed[i::], source[i::], limit)
     else:
-        add = ... # Fill in these lines
-        remove = ...
-        substitute = ...
+        add = 1 + minimum_mewtations(typed[::], source[1::], limit-1) # Fill in these lines
+        remove = 1 + minimum_mewtations(typed[1::], source[::], limit-1)
+        substitute = 1 + minimum_mewtations(typed[1::], source[1::], limit-1)
         # BEGIN
         "*** YOUR CODE HERE ***"
+        return min(add, remove, substitute)
         # END
 
 
@@ -239,8 +289,99 @@ minimum_mewtations = count(minimum_mewtations)
 
 def final_diff(typed, source, limit):
     """A diff function that takes in a string TYPED, a string SOURCE, and a number LIMIT.
-    If you implement this function, it will be used."""
-    assert False, "Remove this line to use your final_diff function."
+    
+    Heuristics used:
+    1. Transposition: Swapping adjacent characters (e.g., 'hte' vs 'the') costs less than 2 substitutions.
+    2. Keyboard Proximity: Substituting 'w' for 'e' costs less than substituting 'z' for 'e'.
+    3. Double Letters: Missing a repeating character (e.g., 'shep' vs 'sheep') costs less than a standard deletion.
+    """
+    
+    # 1. Setup Keyboard Layout for Proximity Checks
+    # (Row, Col) mapping for standard QWERTY
+    qwerty = [
+        'qwertyuiop',
+        'asdfghjkl',
+        'zxcvbnm'
+    ]
+    key_loc = {}
+    for r, row_str in enumerate(qwerty):
+        for c, char in enumerate(row_str):
+            key_loc[char] = (r, c)
+
+    def get_sub_cost(c1, c2):
+        """Returns lower cost if keys are physically close."""
+        if c1 not in key_loc or c2 not in key_loc:
+            return 1.5 # Non-alpha chars or unmapped chars have standard/high penalty
+        
+        r1, c1_pos = key_loc[c1]
+        r2, c2_pos = key_loc[c2]
+        
+        # Manhattan distance approximation (with slight penalty for row change)
+        dist = abs(r1 - r2) + abs(c1_pos - c2_pos)
+        if dist <= 1: 
+            return 0.5 # Adjacent keys
+        elif dist <= 2:
+            return 1.0 # Nearby keys
+        else:
+            return 1.5 # Far keys
+
+    # 2. Memoization Dictionary
+    memo = {}
+
+    def helper(t, s, current_limit):
+        # -- Base Cases --
+        if current_limit < 0:
+            return float('inf') # Exceeded limit
+        if (t, s) in memo:
+            # Only return memoized result if it's within our current potential budget
+            # or if the memoized result is known to be small.
+            # For simplicity in this context, we return the cached value.
+            return memo[(t, s)]
+        
+        if len(t) == 0:
+            return len(s)
+        if len(s) == 0:
+            return len(t)
+
+        # -- Exact Match --
+        if t[0] == s[0]:
+            return helper(t[1:], s[1:], current_limit)
+
+        # -- Heuristic 1: Transposition --
+        # Check if adjacent chars are swapped: typed "ba", source "ab"
+        transposition_cost = float('inf')
+        if len(t) > 1 and len(s) > 1 and t[0] == s[1] and t[1] == s[0]:
+            # We charge 0.5 for the swap (cheaper than 1 edit)
+            cost = 0.5
+            transposition_cost = cost + helper(t[2:], s[2:], current_limit - cost)
+
+        # -- Heuristic 2: Substitution (Weighted by Key Distance) --
+        cost_sub = get_sub_cost(t[0], s[0])
+        # Only pursue substitution if it doesn't immediately break the limit
+        sub_result = cost_sub + helper(t[1:], s[1:], current_limit - cost_sub)
+
+        # -- Heuristic 3: Double Letter Omission (Deletion from Source) --
+        # If source has 'ee' and typed has 'e', we consume one 'e' from source (deletion)
+        # but charge less because it's a common mistake.
+        cost_del = 1.0
+        if len(s) > 1 and s[0] == s[1]:
+            cost_del = 0.5 
+        
+        del_result = cost_del + helper(t, s[1:], current_limit - cost_del) # Deleting from source (adding to typed)
+        
+        # -- Standard Insertion (into Typed) --
+        # Effectively deleting from typed string to match source
+        add_result = 1.0 + helper(t[1:], s, current_limit - 1.0)
+
+        # -- Aggregate Results --
+        best = min(transposition_cost, sub_result, del_result, add_result)
+        
+        memo[(t, s)] = best
+        return best
+
+    # Start recursion
+    return helper(typed, source, limit)
+
 
 
 FINAL_DIFF_LIMIT = 6  # REPLACE THIS WITH YOUR LIMIT
@@ -276,6 +417,15 @@ def report_progress(typed, source, user_id, upload):
     """
     # BEGIN PROBLEM 8
     "*** YOUR CODE HERE ***"
+    cnt = 0
+    for i in range(len(typed)):
+        if typed[i] == source[i]:
+            cnt += 1
+        else:
+            break
+    progress_dict = {'id': user_id, 'progress': cnt / len(source),}
+    upload(progress_dict)
+    return cnt / len(source)
     # END PROBLEM 8
 
 
@@ -299,7 +449,7 @@ def time_per_word(words, timestamps_per_player):
     """
     tpp = timestamps_per_player  # A shorter name (for convenience)
     # BEGIN PROBLEM 9
-    times = []  # You may remove this line
+    times = [[tpp[j][i + 1] - tpp[j][i] for i in range(len(words))] for j in range(len(timestamps_per_player))]  # You may remove this line
     # END PROBLEM 9
     return {'words': words, 'times': times}
 
@@ -327,6 +477,30 @@ def fastest_words(words_and_times):
     word_indices = range(len(words))    # contains an *index* for each word
     # BEGIN PROBLEM 10
     "*** YOUR CODE HERE ***"
+    times_transpose = []
+    for j in word_indices:
+        times_transpose_player = []
+        for i in player_indices:
+            times_transpose_player.append(times[i][j])
+        times_transpose.append(times_transpose_player)
+    fastest_player = []
+    for word in word_indices:
+        for player in player_indices:
+            if times_transpose[word][player] == min(times_transpose[word]):
+                fastest_player.append(player)
+                break
+    fastest_word = []
+    used = [0] * len(words)
+    for player in player_indices:
+        word_of_player = []
+        for word in word_indices:
+            if fastest_player[word] == player and used[word] == 0:
+                word_of_player.append(words[word])
+                used[word] = 1
+        fastest_word.append(word_of_player)
+    return fastest_word
+                
+
     # END PROBLEM 10
 
 
@@ -352,7 +526,7 @@ def get_time(times, player_num, word_index):
     return times[player_num][word_index]
 
 
-enable_multiplayer = False  # Change to True when you're ready to race.
+enable_multiplayer = True  # Change to True when you're ready to race.
 
 ##########################
 # Command Line Interface #

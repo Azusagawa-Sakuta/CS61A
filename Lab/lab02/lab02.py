@@ -14,6 +14,12 @@ def composite_identity(f, g):
     False
     """
     "*** YOUR CODE HERE ***"
+    def calculate(x):
+        if f(g(x)) == g(f(x)):
+            return True
+        return False
+    
+    return calculate
 
 
 def sum_digits(y):
@@ -60,6 +66,15 @@ def count_cond(condition):
     8
     """
     "*** YOUR CODE HERE ***"
+    def count_func(n):
+        i = 1
+        cnt = 0
+        while i <= n:
+            if condition(n, i):
+                cnt += 1
+            i += 1
+        return cnt
+    return count_func
 
 
 def multiple(a, b):
@@ -71,7 +86,17 @@ def multiple(a, b):
     42
     """
     "*** YOUR CODE HERE ***"
+    def gcd(a, b):
+        while b != 0:
+            a, b = b, a % b
+        return a
+    return a * b // gcd(a, b)
 
+    # factor_a = [i for i in range(1, a // 2 + 1) if a % i == 0]
+    # factor_b = [i for i in range(1, b // 2 + 1) if b % i == 0]
+    # factor = [i for i in factor_a for j in factor_b if i == j]
+    # max_factor = max(factor)
+    # return a * b // max_factor
 
 
 def cycle(f1, f2, f3):
@@ -101,4 +126,17 @@ def cycle(f1, f2, f3):
     19
     """
     "*** YOUR CODE HERE ***"
-
+    def cycle_times(times):
+        def calculate(x):
+            n = times
+            while n >= 3:
+                n -= 3
+                x = f3(f2(f1(x)))
+            if n == 0:
+                return x
+            elif n == 1:
+                return f1(x)
+            else:
+                return f2(f1(x))
+        return calculate
+    return cycle_times

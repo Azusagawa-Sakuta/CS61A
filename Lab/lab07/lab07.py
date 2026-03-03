@@ -40,6 +40,11 @@ class Account:
         """Return the number of years until balance would grow to amount."""
         assert self.balance > 0 and amount > 0 and self.interest > 0
         "*** YOUR CODE HERE ***"
+        year = 0
+        while True:
+            if self.balance * (1 + self.interest) ** year >= amount:
+                return year
+            year += 1
 
 
 class FreeChecking(Account):
@@ -70,6 +75,15 @@ class FreeChecking(Account):
     free_withdrawals = 2
 
     "*** YOUR CODE HERE ***"
+    def __init__(self, account_holder):
+        super().__init__(account_holder)
+        self.used_free_time = 0
+
+    def withdraw(self, amount):
+        if self.used_free_time < self.free_withdrawals:
+            self.used_free_time += 1
+            return super().withdraw(amount)
+        return super().withdraw(amount + self.withdraw_fee)
 
 
 def without(s, i):
@@ -86,7 +100,47 @@ def without(s, i):
     True
     """
     "*** YOUR CODE HERE ***"
-
+    "Primitive:"
+    # if s == Link.empty or (i == 0 and s.rest == Link.empty):
+    #     return Link.empty
+    # if i != 0:
+    #     head = Link(s.first)
+    #     index = 1
+    #     s = s.rest
+    # else:
+    #     head = Link(s.rest.first)
+    #     index = 2
+    #     s = s.rest.rest
+    # cur = head
+    # while s is not Link.empty:
+    #     if i == index:
+    #         s = s.rest
+    #         if s == Link.empty:
+    #             break
+    #     cur.rest = Link(s.first)
+    #     s = s.rest
+    #     cur = cur.rest
+    #     index += 1
+    # return head
+    "Recursive:"
+    # if s == Link.empty:
+    #     return Link.empty
+    # if i == 0:
+    #     return without(s.rest, -1)
+    # return Link(s.first, without(s.rest, i - 1))
+    "Iterative:"
+    dummy_head = Link(0)
+    new_ptr = dummy_head
+    old_ptr = s
+    index = 0
+    while old_ptr is not Link.empty:
+        if i != index:
+            new_ptr.rest = Link(old_ptr.first)
+            new_ptr = new_ptr.rest
+        old_ptr = old_ptr.rest
+        index += 1
+    return dummy_head.rest
+        
 
 def duplicate_link(s, val):
     """Mutates s so that each element equal to val is followed by another val.
@@ -105,7 +159,13 @@ def duplicate_link(s, val):
     Link(1, Link(2, Link(2, Link(2, Link(2, Link(3))))))
     """
     "*** YOUR CODE HERE ***"
-
+    if s == Link.empty:
+        return None
+    if s.first == val:
+        s.rest = Link(s.first, s.rest)
+        duplicate_link(s.rest.rest, val)
+        return None
+    duplicate_link(s.rest, val)
 
 class Link:
     """A linked list.

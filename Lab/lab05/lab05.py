@@ -27,7 +27,12 @@ def insert_items(s, before, after):
     True
     """
     "*** YOUR CODE HERE ***"
-
+    offset = 0
+    for i in range(len(s)):
+        if s[i + offset] == before:
+            s.insert(i + offset + 1, after)
+            offset += 1
+    return s
 
 def group_by(s, fn):
     """Return a dictionary of lists that together contain the elements of s.
@@ -40,12 +45,12 @@ def group_by(s, fn):
     {9: [-3, 3], 4: [-2, 2], 1: [-1, 1], 0: [0]}
     """
     grouped = {}
-    for ____ in ____:
-        key = ____
+    for ele in s:
+        key = fn(ele)
         if key in grouped:
-            ____
+            grouped[key].append(ele)
         else:
-            grouped[key] = ____
+            grouped[key] = [ele]
     return grouped
 
 
@@ -71,6 +76,12 @@ def count_occurrences(t, n, x):
     2
     """
     "*** YOUR CODE HERE ***"
+    count = 0
+    for _ in range(n):
+        ele = next(t)
+        if ele == x:
+            count += 1
+    return count
 
 
 def repeated(t, k):
@@ -94,6 +105,18 @@ def repeated(t, k):
     """
     assert k > 1
     "*** YOUR CODE HERE ***"
+    count = 0
+    pivot = None
+    while (1):
+        cur = next(t)
+        if cur == pivot:
+            count += 1
+            if count == k:
+                return cur
+        else:
+            count = 1
+            pivot = cur
+
 
 
 def sprout_leaves(t, leaves):
@@ -130,6 +153,15 @@ def sprout_leaves(t, leaves):
           2
     """
     "*** YOUR CODE HERE ***"
+    if is_leaf(t):
+        t = tree(label(t), [tree(leave) for leave in leaves])
+        return t
+    branch = []
+    for b in branches(t):
+        b = sprout_leaves(b, leaves)
+        branch.append(b)
+    t = tree(label(t), branch)
+    return t
 
 
 def partial_reverse(s, start):
@@ -145,7 +177,9 @@ def partial_reverse(s, start):
     [1, 2, 7, 6, 5, 3, 4]
     """
     "*** YOUR CODE HERE ***"
-
+    for i in range(len(s) - start - 1):
+        for j in range(start, len(s) - i - 1):
+            s[j], s[j+1] = s[j+1], s[j]
 
 
 # Tree Data Abstraction
